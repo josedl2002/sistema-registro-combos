@@ -1,0 +1,54 @@
+{% extends 'combos/base.html' %}
+
+{% block title %}Asignar Combo - Retiro de Combos{% endblock %}
+
+{% block content %}
+<div class="card card-custom">
+    <div class="card-body">
+        <h5 class="card-title mb-4">
+            <a href="{% url 'combos:dashboard' %}" class="btn btn-outline-secondary btn-sm me-2">
+                <i class="bi bi-arrow-left"></i> Volver
+            </a>
+            <i class="bi bi-plus-circle"></i> Asignar Combo
+        </h5>
+        
+        <form method="post" class="row g-3">
+            {% csrf_token %}
+            <div class="col-md-3">
+                <label class="form-label">Cédula *</label>
+                <input type="text" name="cedula" class="form-control" value="{{ cedula }}" required>
+            </div>
+            <div class="col-md-4">
+                <label class="form-label">Nombre completo *</label>
+                <input type="text" name="nombre_completo" class="form-control" value="{{ nombre }}" required>
+            </div>
+            <div class="col-md-2">
+                <label class="form-label">Teléfono</label>
+                <input type="text" name="telefono" class="form-control" value="{{ telefono }}" placeholder="Opcional">
+            </div>
+            <div class="col-md-3">
+                <label class="form-label">Unidad de Adscripción</label>
+                <input type="text" name="unidad_adscripcion" class="form-control" value="{{ unidad }}">
+            </div>
+            <div class="col-md-6">
+                <label class="form-label">Combo *</label>
+                <select name="combo" class="form-control" required>
+                    <option value="">Seleccionar Combo *</option>
+                    {% for combo in combos %}
+                    <option value="{{ combo.id }}">{{ combo.nombre }} - {{ combo.descripcion }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-6">
+                <label class="form-label">Observaciones</label>
+                <textarea name="observaciones" class="form-control" rows="2" placeholder="Observaciones (opcional)"></textarea>
+            </div>
+            <div class="col-12">
+                <button type="submit" class="btn btn-success-custom">
+                    <i class="bi bi-check-circle"></i> Guardar Registro
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}

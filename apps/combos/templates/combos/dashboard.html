@@ -1,0 +1,103 @@
+{% extends 'combos/base.html' %}
+
+{% block title %}Retiro de Combos{% endblock %}
+
+{% block content %}
+<!-- Search Section -->
+<div class="search-box">
+    <h3 class="mb-4 text-center">
+        <i class="bi bi-person-badge"></i> Buscar Persona por Cédula
+    </h3>
+    <form method="post" class="row g-3 justify-content-center">
+        {% csrf_token %}
+        <div class="col-md-6">
+            <div class="input-group input-group-lg">
+                <span class="input-group-text"><i class="bi bi-search"></i></span>
+                <input type="text" name="cedula" 
+                       class="form-control form-control-lg" 
+                       placeholder="Ingrese número de cédula..." 
+                       value="{{ cedula|default:'' }}" autofocus required>
+                <button type="submit" class="btn btn-primary-custom">
+                    <i class="bi bi-search"></i> Buscar
+                </button>
+            </div>
+        </div>
+    </form>
+</div>
+
+<!-- Results Section -->
+{% if persona_data %}
+<div class="card card-custom mb-4">
+    <div class="card-body">
+        <h4 class="card-title mb-4 text-center text-primary">
+            <i class="bi bi-person-check"></i> Datos de la Persona
+        </h4>
+        
+        <!-- Datos Personales - Solo 5 campos -->
+        <div class="row g-3 mb-4">
+            <div class="col-md-4">
+                <div class="d-flex align-items-center p-3 bg-light rounded">
+                    <i class="bi bi-person-vcard text-primary fs-3 me-3"></i>
+                    <div>
+                        <small class="text-muted d-block">Cédula</small>
+                        <strong class="fs-5">{{ persona_data.cedula|default:cedula }}</strong>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="d-flex align-items-center p-3 bg-light rounded">
+                    <i class="bi bi-person text-primary fs-3 me-3"></i>
+                    <div>
+                        <small class="text-muted d-block">Nombre</small>
+                        <strong class="fs-5">{{ persona_data.nombre }}</strong>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="d-flex align-items-center p-3 bg-light rounded">
+                    <i class="bi bi-person text-primary fs-3 me-3"></i>
+                    <div>
+                        <small class="text-muted d-block">Apellido</small>
+                        <strong class="fs-5">{{ persona_data.apellido }}</strong>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-6">
+                <div class="d-flex align-items-center p-3 bg-light rounded">
+                    <i class="bi bi-building text-success fs-3 me-3"></i>
+                    <div>
+                        <small class="text-muted d-block">Unidad de Adscripción</small>
+                        <strong>{{ persona_data.unidad_adscripcion|default:"No disponible" }}</strong>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-6">
+                <div class="d-flex align-items-center p-3 bg-light rounded">
+                    <i class="bi bi-briefcase text-danger fs-3 me-3"></i>
+                    <div>
+                        <small class="text-muted d-block">Cargo</small>
+                        <strong>{{ persona_data.cargo|default:"No disponible" }}</strong>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Botón de Retiro de Combo -->
+        <div class="text-center mt-4 pt-4 border-top">
+            <form method="post" action="{% url 'combos:marcar_retiro' cedula persona_data.nombre_completo persona_data.unidad_adscripcion persona_data.cargo %}">
+                {% csrf_token %}
+                <button type="submit" class="btn btn-retiro" 
+                        onclick="return confirm('¿Confirmar que {{ persona_data.nombre_completo }} ya retiró su combo?')">
+                    <i class="bi bi-check-circle"></i> YA RETIRÓ SU COMBO
+                </button>
+            </form>
+        </div>
+    </div>
+</div>
+{% elif cedula %}
+<div class="alert alert-warning text-center">
+    <i class="bi bi-exclamation-triangle fs-2 d-block mb-2"></i>
+    No se encontraron datos para la cédula: <strong>{{ cedula }}</strong>
+</div>
+{% endif %}
+{% endblock %}
