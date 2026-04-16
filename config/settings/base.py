@@ -51,6 +51,7 @@ TEMPLATES = [
                 'django.template.context_processors.request',
                 'django.contrib.auth.context_processors.auth',
                 'django.contrib.messages.context_processors.messages',
+                'apps.combos.context_processors.combo_activo',
             ],
         },
     },
@@ -66,7 +67,16 @@ DATABASES = {
         'PASSWORD': '123456',
         'HOST': 'localhost',
         'PORT': '5432',
-    }
+    },
+}
+
+# Remote MPPT database (accessed directly via psycopg2, not Django ORM)
+MPPT_DB_CONFIG = {
+    'dbname': 'mppt_2026',
+    'user': 'consulta_hcm',
+    'password': 'c0nsvlt4',
+    'host': '172.31.8.80',
+    'port': '5432',
 }
 
 AUTH_PASSWORD_VALIDATORS = [
@@ -93,4 +103,4 @@ MEDIA_ROOT = BASE_DIR / 'media'
 DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
 
 # API Carnet Configuration
-API_CARNET_BASE_URL = 'http://carnet.mppt.gob.ve/api_siges.php'
+#API_CARNET_BASE_URL = 'http://carnet.mppt.gob.ve/api_siges.php'

@@ -2,33 +2,32 @@
 Admin configuration for combos app.
 """
 from django.contrib import admin
-from django.utils import timezone
-from .models import Combo, RegistroRetiro
+from .models import Combo, Trabajador, RegistroRetiro
+
+
+@admin.register(Trabajador)
+class TrabajadorAdmin(admin.ModelAdmin):
+    list_display = ['cedula', 'nombre', 'apellido', 'unidad_adscripcion', 'cargo', 'fuente', 'fecha_creacion']
+    list_filter = ['fuente']
+    search_fields = ['cedula', 'nombre', 'apellido']
+    readonly_fields = ['fecha_creacion']
 
 
 @admin.register(Combo)
 class ComboAdmin(admin.ModelAdmin):
-    list_display = ['nombre', 'descripcion']
+    list_display = ['nombre', 'descripcion', 'activo']
+    list_filter = ['activo']
     search_fields = ['nombre']
 
 
 @admin.register(RegistroRetiro)
 class RegistroRetiroAdmin(admin.ModelAdmin):
     list_display = [
-        'cedula',
-        'nombre_completo',
-        'unidad_adscripcion',
+        'trabajador',
         'combo',
-        'fecha_registro',
         'fecha_retiro',
-        'retirado',
     ]
-    list_filter = ['retirado', 'combo', 'fecha_registro']
-    search_fields = ['cedula', 'nombre_completo', 'unidad_adscripcion']
-    date_hierarchy = 'fecha_registro'
-    actions = ['marcar_como_retirado']
-
-    @admin.action(description='Marcar seleccionados como retirados')
-    def marcar_como_retirado(self, request, queryset) -> None:
-        actualizados = queryset.update(retirado=True, fecha_retiro=timezone.now())
-        self.message_user(request, f'{actualizados} registros marcados como retirados.')
+    list_filter = ['combo', 'fecha_retiro']
+    search_fields = ['trabajador__cedula', 'trabajador__nombre', 'trabajador__apellido']
+    date_hierarchy = 'fecha_retiro'
+    readonly_fields = ['fecha_retiro']

@@ -9,21 +9,21 @@
         <div class="stats-card">
             <i class="bi bi-clipboard-data" style="font-size: 2rem;"></i>
             <div class="stats-number">{{ estadisticas.total }}</div>
-            <div>Total Registros</div>
+            <div>Total Retiros</div>
         </div>
     </div>
     <div class="col-md-4 mb-3">
         <div class="stats-card" style="background: linear-gradient(135deg, #10B981 0%, #059669 100%);">
-            <i class="bi bi-check-circle" style="font-size: 2rem;"></i>
-            <div class="stats-number">{{ estadisticas.retirados }}</div>
-            <div>Retirados</div>
+            <i class="bi bi-gift" style="font-size: 2rem;"></i>
+            <div class="stats-number">{{ estadisticas.combos_disponibles }}</div>
+            <div>Combos Activos</div>
         </div>
     </div>
     <div class="col-md-4 mb-3">
-        <div class="stats-card" style="background: linear-gradient(135deg, #F59E0B 0%, #D97706 100%);">
-            <i class="bi bi-clock" style="font-size: 2rem;"></i>
-            <div class="stats-number">{{ estadisticas.pendientes }}</div>
-            <div>Pendientes</div>
+        <div class="stats-card" style="background: linear-gradient(135deg, #6366F1 0%, #4F46E5 100%);">
+            <i class="bi bi-people" style="font-size: 2rem;"></i>
+            <div class="stats-number">{{ trabajadores_total }}</div>
+            <div>Trabajadores</div>
         </div>
     </div>
 </div>
@@ -37,16 +37,8 @@
         <form method="get" class="row g-3">
             <div class="col-md-3">
                 <label class="form-label">Cédula</label>
-                <input type="text" name="cedula" class="form-control" 
+                <input type="text" name="cedula" class="form-control"
                        value="{{ filtros.cedula|default:'' }}" placeholder="Buscar cédula...">
-            </div>
-            <div class="col-md-2">
-                <label class="form-label">Estado</label>
-                <select name="retirado" class="form-control">
-                    <option value="">Todos</option>
-                    <option value="True" {% if filtros.retirado == 'True' %}selected{% endif %}>Retirados</option>
-                    <option value="False" {% if filtros.retirado == 'False' %}selected{% endif %}>Pendientes</option>
-                </select>
             </div>
             <div class="col-md-3">
                 <label class="form-label">Combo</label>
@@ -61,22 +53,24 @@
             </div>
             <div class="col-md-2">
                 <label class="form-label">Desde</label>
-                <input type="date" name="fecha_desde" class="form-control" 
+                <input type="date" name="fecha_desde" class="form-control"
                        value="{{ filtros.fecha_desde|default:'' }}">
             </div>
             <div class="col-md-2">
                 <label class="form-label">Hasta</label>
-                <input type="date" name="fecha_hasta" class="form-control" 
+                <input type="date" name="fecha_hasta" class="form-control"
                        value="{{ filtros.fecha_hasta|default:'' }}">
             </div>
-            <div class="col-md-12 d-flex gap-2">
-                <button type="submit" class="btn btn-primary-custom">
+            <div class="col-md-2 d-flex align-items-end">
+                <button type="submit" class="btn btn-primary-custom w-100">
                     <i class="bi bi-funnel"></i> Filtrar
                 </button>
+            </div>
+            <div class="col-md-12 d-flex gap-2">
                 <a href="{% url 'combos:reportes' %}" class="btn btn-outline-secondary">
                     <i class="bi bi-x-circle"></i> Limpiar
                 </a>
-                <a href="{% url 'combos:exportar_excel' %}?{{ filtros.urlencode }}" 
+                <a href="{% url 'combos:exportar_excel' %}?{{ filtros.urlencode }}"
                    class="btn btn-success-custom ms-auto">
                     <i class="bi bi-file-earmark-excel"></i> Exportar Excel
                 </a>
@@ -89,49 +83,33 @@
 <div class="card card-custom">
     <div class="card-body">
         <h5 class="card-title mb-4">
-            <i class="bi bi-table"></i> Registros
+            <i class="bi bi-table"></i> Registros de Retiro
         </h5>
 
         {% if registros %}
         <div class="table-responsive">
-            <table class="table table-custom table-hover">
+            <table class="table-custom table-hover">
                 <thead>
                     <tr>
-                        <th>ID</th>
+                        <th>#</th>
                         <th>Cédula</th>
-                        <th>Nombre</th>
+                        <th>Trabajador</th>
                         <th>Unidad</th>
-                        <th>Teléfono</th>
+                        <th>Cargo</th>
                         <th>Combo</th>
-                        <th>Fecha Registro</th>
-                        <th>Fecha Retiro</th>
-                        <th>Estado</th>
-                        <th>Observaciones</th>
+                        <th>Fecha y Hora de Retiro</th>
                     </tr>
                 </thead>
                 <tbody>
                     {% for registro in registros %}
                     <tr>
-                        <td>{{ registro.id }}</td>
-                        <td><strong>{{ registro.cedula }}</strong></td>
-                        <td>{{ registro.nombre_completo }}</td>
-                        <td>{{ registro.unidad_adscripcion|default:"—" }}</td>
-                        <td>{{ registro.telefono|default:"—" }}</td>
-                        <td>{{ registro.combo.nombre }}</td>
-                        <td>{{ registro.fecha_registro|date:"d/m/Y H:i" }}</td>
-                        <td>{{ registro.fecha_retiro|date:"d/m/Y H:i"|default:"—" }}</td>
-                        <td>
-                            {% if registro.retirado %}
-                            <span class="badge-retirado text-white">
-                                <i class="bi bi-check-circle"></i> Retirado
-                            </span>
-                            {% else %}
-                            <span class="badge-pendiente text-white">
-                                <i class="bi bi-clock"></i> Pendiente
-                            </span>
-                            {% endif %}
-                        </td>
-                        <td>{{ registro.observaciones|default:"—" }}</td>
+                        <td>{{ forloop.counter }}</td>
+                        <td><strong>{{ registro.trabajador.cedula }}</strong></td>
+                        <td>{{ registro.trabajador.nombre_completo }}</td>
+                        <td>{{ registro.trabajador.unidad_adscripcion|default:"—" }}</td>
+                        <td>{{ registro.trabajador.cargo|default:"—" }}</td>
+                        <td><span class="badge bg-primary">{{ registro.combo.nombre }}</span></td>
+                        <td>{{ registro.fecha_retiro|date:"d/m/Y H:i:s" }}</td>
                     </tr>
                     {% endfor %}
                 </tbody>

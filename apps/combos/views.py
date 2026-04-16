@@ -1,36 +1,40 @@
 """
 Views for combo retiro system.
+
+Vistas principales:
+  - DashboardView: Búsqueda por cédula y registro de retiros
+  - MarcarRetiroView: Endpoint para procesar el retiro de un combo
+  - ReportesView: Listado filtrado con paginación y estadísticas
+  - ExportarExcelView: Exportación de datos filtrados a Excel
+  - BuscarCedulaAPIView: Endpoint AJAX para búsqueda asíncrona
 """
 from typing import Any
-from django.db.models import Q, QuerySet, Count
+from django.db.models import Q, QuerySet
 from django.http import HttpRequest, HttpResponse, JsonResponse
 from django.shortcuts import render, redirect, get_object_or_404
 from django.contrib import messages
 from django.utils import timezone
 from django.views.generic import ListView, View
-from django.views.decorators.csrf import csrf_exempt
-from django.utils.decorators import method_decorator
-from datetime import date, datetime
+from django.db import transaction, IntegrityError
 
-from .models import Combo, RegistroRetiro
-from .forms import RegistroForm, BusquedaForm
-from .services import exportar_a_excel, api_carnet_client
+from .models import Combo, Trabajador, RegistroRetiro
+from .forms import BusquedaForm
+from .services import exportar_a_excel, db_personal_client
 
 
 class DashboardView(View):
-    """Main dashboard for searching and marking combo pickups."""
-
+    """Vista principal del dashboard para búsqueda y registro de retiros."""
     template_name = 'combos/dashboard.html'
 
     def get(self, request: HttpRequest) -> HttpResponse:
-        cedula = ''
-        persona_data = None
-        registro = None
-
+        combo_activo = Combo.objects.filter(activo=True).order_by('nombre').first()
+        
         return render(request, self.template_name, {
-            'cedula': cedula,
-            'persona_data': persona_data,
-            'registro': registro,
+            'cedula': '',
+            'persona_data': None,
+            'trabajador': None,
+            'ya_retiro': False,
+            'combo_activo': combo_activo,
         })
 
     def post(self, request: HttpRequest) -> HttpResponse:
@@ -38,185 +42,143 @@ class DashboardView(View):
 
         if not cedula:
             messages.error(request, 'Ingrese una cédula para buscar')
+            combo_activo = Combo.objects.filter(activo=True).order_by('nombre').first()
             return render(request, self.template_name, {
                 'cedula': cedula,
                 'persona_data': None,
-                'registro': None,
+                'trabajador': None,
+                'ya_retiro': False,
+                'combo_activo': combo_activo,
             })
 
-        # Search in the carnet API
-        persona_data = api_carnet_client.buscar_por_cedula(cedula)
+        persona_data, error, trabajador = db_personal_client.sincronizar_trabajador(cedula)
+        
+        if error:
+            messages.error(request, error)
+            combo_activo = Combo.objects.filter(activo=True).order_by('nombre').first()
+            return render(request, self.template_name, {
+                'cedula': cedula,
+                'persona_data': None,
+                'trabajador': None,
+                'ya_retiro': False,
+                'combo_activo': combo_activo,
+            })
 
-        registro = None
-        if persona_data:
-            # Check if there's already a registro for this cedula
-            registro = RegistroRetiro.objects.filter(
-                cedula__icontains=cedula
-            ).select_related('combo').order_by('-fecha_registro').first()
+        ya_retiro = False
+        if trabajador:
+            ya_retiro = RegistroRetiro.objects.filter(trabajador=trabajador).exists()
+
+        combo_activo = Combo.objects.filter(activo=True).order_by('nombre').first()
 
         return render(request, self.template_name, {
             'cedula': cedula,
             'persona_data': persona_data,
-            'registro': registro,
+            'trabajador': trabajador,
+            'ya_retiro': ya_retiro,
+            'combo_activo': combo_activo,
         })
 
 
 class MarcarRetiroView(View):
-    """Create a record and mark a combo as picked up directly."""
+    """Vista para registrar el retiro de un combo por un trabajador."""
 
-    def post(self, request: HttpRequest, cedula: str, nombre: str, unidad: str, cargo: str) -> HttpResponse:
-        # Check if there's already a record for this cedula
-        registro = RegistroRetiro.objects.filter(
-            cedula__iexact=cedula.strip()
-        ).order_by('-fecha_registro').first()
+    @transaction.atomic
+    def post(self, request: HttpRequest, cedula: str, combo_id: int) -> HttpResponse:
+        trabajador = get_object_or_404(Trabajador, cedula__iexact=cedula.strip())
+        combo = get_object_or_404(Combo, id=combo_id, activo=True)
 
-        if registro and registro.retirado:
-            messages.warning(request, 'Esta persona ya retiró su combo previamente.')
-        else:
-            if not registro:
-                # Create the record directly
-                registro = RegistroRetiro.objects.create(
-                    cedula=cedula.strip(),
-                    nombre_completo=nombre,
-                    unidad_adscripcion=unidad,
-                    combo_id=Combo.objects.first().id if Combo.objects.exists() else None,
-                )
-            
-            registro.marcar_retiro()
-            messages.success(
-                request,
-                f'✅ {nombre} - Combo retirado exitosamente a las {registro.fecha_retiro.strftime("%H:%M")}'
+        try:
+            registro = RegistroRetiro.objects.create(
+                trabajador=trabajador,
+                combo=combo,
+                fecha_retiro=timezone.now(),
+                operador=request.user.username if request.user.is_authenticated else 'sistema',
             )
-
+        except IntegrityError:
+            messages.warning(
+                request, 
+                f'⚠️ {trabajador.nombre_completo} ya tiene registrado el retiro de "{combo.nombre}".'
+            )
+            return redirect('combos:dashboard')
+        
+        messages.success(
+            request,
+            f'✅ {trabajador.nombre_completo} - Combo "{combo.nombre}" retirado exitosamente a las {registro.fecha_retiro:%H:%M}'
+        )
         return redirect('combos:dashboard')
 
 
-class CrearRegistroView(View):
-    """Create a new combo pickup registration."""
-
-    def get(self, request: HttpRequest) -> HttpResponse:
-        cedula = request.GET.get('cedula', '')
-        nombre = request.GET.get('nombre', '')
-        unidad = request.GET.get('unidad', '')
-        telefono = request.GET.get('telefono', '')
-        
-        return render(request, 'combos/crear_registro.html', {
-            'cedula': cedula,
-            'nombre': nombre,
-            'unidad': unidad,
-            'telefono': telefono,
-            'combos': Combo.objects.all(),
-        })
-
-    def post(self, request: HttpRequest) -> HttpResponse:
-        cedula = request.POST.get('cedula', '').strip()
-        
-        form = RegistroForm(request.POST)
-
-        if form.is_valid():
-            form.save()
-            messages.success(request, 'Registro creado exitosamente.')
-            return redirect('dashboard')
-        else:
-            messages.error(request, 'Error al crear el registro. Verifique los datos.')
-
-        return render(request, 'combos/crear_registro.html', {
-            'cedula': cedula,
-            'nombre': request.POST.get('nombre_completo', ''),
-            'unidad': request.POST.get('unidad_adscripcion', ''),
-            'combos': Combo.objects.all(),
-            'form': form,
-        })
-
-
 class ReportesView(ListView):
-    """Reports view with filtering and Excel export."""
-
+    """Vista de reportes con filtrado avanzado y paginación."""
     model = RegistroRetiro
     template_name = 'combos/reportes.html'
     context_object_name = 'registros'
     paginate_by = 50
 
     def get_queryset(self) -> QuerySet:
-        queryset = RegistroRetiro.objects.select_related('combo').all()
+        queryset = RegistroRetiro.objects.select_related('trabajador', 'combo').all()
 
-        # Filter by cedula
         cedula = self.request.GET.get('cedula', '').strip()
         if cedula:
-            queryset = queryset.filter(cedula__icontains=cedula)
+            queryset = queryset.filter(trabajador__cedula__icontains=cedula)
 
-        # Filter by status
-        retirado = self.request.GET.get('retirado')
-        if retirado is not None and retirado != '':
-            queryset = queryset.filter(retirado=retirado == 'True')
-
-        # Filter by combo
         combo_id = self.request.GET.get('combo_id')
-        if combo_id:
-            queryset = queryset.filter(combo_id=combo_id)
+        if combo_id and combo_id.isdigit():
+            queryset = queryset.filter(combo_id=int(combo_id))
 
-        # Filter by date range
         fecha_desde = self.request.GET.get('fecha_desde')
         if fecha_desde:
-            queryset = queryset.filter(fecha_registro__date__gte=fecha_desde)
+            queryset = queryset.filter(fecha_retiro__date__gte=fecha_desde)
 
         fecha_hasta = self.request.GET.get('fecha_hasta')
         if fecha_hasta:
-            queryset = queryset.filter(fecha_registro__date__lte=fecha_hasta)
+            queryset = queryset.filter(fecha_retiro__date__lte=fecha_hasta)
 
-        return queryset.order_by('-fecha_registro')
+        return queryset.order_by('-fecha_retiro')
 
     def get_context_data(self, **kwargs: Any) -> dict[str, Any]:
         context = super().get_context_data(**kwargs)
         context['combos'] = Combo.objects.all()
         context['filtros'] = self.request.GET
 
-        # Statistics
-        registros = self.get_queryset()
+        registros = self.object_list or self.get_queryset()
         context['estadisticas'] = {
-            'total': registros.count(),
-            'retirados': registros.filter(retirado=True).count(),
-            'pendientes': registros.filter(retirado=False).count(),
+            'total_registros': registros.count(),
+            'combos_disponibles': Combo.objects.filter(activo=True).count(),
+            'trabajadores_unicos': registros.values('trabajador').distinct().count(),
         }
-
+        context['trabajadores_total'] = Trabajador.objects.count()
         return context
 
 
 class ExportarExcelView(View):
-    """Export filtered data to Excel."""
+    """Vista para exportar los datos filtrados a archivo Excel."""
 
     def get(self, request: HttpRequest) -> HttpResponse:
-        # Get same filters as reports
-        queryset = RegistroRetiro.objects.select_related('combo').all()
+        queryset = RegistroRetiro.objects.select_related('trabajador', 'combo').all()
 
         cedula = request.GET.get('cedula', '').strip()
         if cedula:
-            queryset = queryset.filter(cedula__icontains=cedula)
-
-        retirado = request.GET.get('retirado')
-        if retirado is not None and retirado != '':
-            queryset = queryset.filter(retirado=retirado == 'True')
+            queryset = queryset.filter(trabajador__cedula__icontains=cedula)
 
         combo_id = request.GET.get('combo_id')
-        if combo_id:
-            queryset = queryset.filter(combo_id=combo_id)
+        if combo_id and combo_id.isdigit():
+            queryset = queryset.filter(combo_id=int(combo_id))
 
         fecha_desde = request.GET.get('fecha_desde')
         if fecha_desde:
-            queryset = queryset.filter(fecha_registro__date__gte=fecha_desde)
+            queryset = queryset.filter(fecha_retiro__date__gte=fecha_desde)
 
         fecha_hasta = request.GET.get('fecha_hasta')
         if fecha_hasta:
-            queryset = queryset.filter(fecha_registro__date__lte=fecha_hasta)
+            queryset = queryset.filter(fecha_retiro__date__lte=fecha_hasta)
 
-        queryset = queryset.order_by('-fecha_registro')
-
-        response = exportar_a_excel(queryset)
-        return response
+        queryset = queryset.order_by('-fecha_retiro')
+        return exportar_a_excel(queryset)
 
 
 class BuscarCedulaAPIView(View):
-    """API endpoint to search person by cedula in carnet.mppt.gob.ve"""
+    """Endpoint API para búsqueda asíncrona de cédula (AJAX)."""
 
     def get(self, request: HttpRequest) -> JsonResponse:
         cedula = request.GET.get('cedula', '').strip()
@@ -227,16 +189,140 @@ class BuscarCedulaAPIView(View):
                 'error': 'Cédula no proporcionada'
             }, status=400)
 
-        # Search in the carnet API
-        persona_data = api_carnet_client.buscar_por_cedula(cedula)
+        persona_data = db_personal_client.buscar_por_cedula(cedula)
 
+        # 🔹 CORREGIDO: línea completa
         if persona_data:
+            ya_retiro = RegistroRetiro.objects.filter(
+                trabajador__cedula__iexact=cedula
+            ).exists()
+
             return JsonResponse({
                 'success': True,
                 'data': persona_data,
+                'ya_retiro': ya_retiro,
             })
 
         return JsonResponse({
             'success': False,
             'error': 'Persona no encontrada en el sistema'
-        }, status=404)
+        }, status=200)
+
+
+# ============================================================================
+# 🔹 Módulo de Gestión de Combos (Sin autenticación)
+# ============================================================================
+
+from django.views.generic.edit import CreateView, UpdateView, DeleteView
+from django.urls import reverse_lazy
+
+
+class ComboListView(ListView):
+    """Lista todos los combos con su estado."""
+    model = Combo
+    template_name = 'combos/combo_list.html'
+    context_object_name = 'combos'
+    paginate_by = 20
+
+    def get_queryset(self):
+        return Combo.objects.all().order_by('-activo', 'nombre')
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        context['total_combos'] = Combo.objects.count()
+        context['combos_activos'] = Combo.objects.filter(activo=True).count()
+        context['combos_inactivos'] = Combo.objects.filter(activo=False).count()
+        return context
+
+
+class ComboCreateView(CreateView):
+    """Crea un nuevo combo. Si se marca como activo, desactiva los demás."""
+    model = Combo
+    template_name = 'combos/combo_form.html'
+    fields = ['nombre', 'descripcion', 'activo']
+    success_url = reverse_lazy('combos:combo_list')
+
+    def form_valid(self, form):
+        # Si el nuevo combo se crea como activo, el modelo desactivará los demás automáticamente
+        if form.cleaned_data.get('activo'):
+            messages.info(
+                self.request, 
+                'ℹ️ Al activar este combo, los demás combos activos han sido desactivados automáticamente.'
+            )
+        messages.success(self.request, f'✅ Combo "{form.instance.nombre}" creado exitosamente.')
+        return super().form_valid(form)
+
+    def form_invalid(self, form):
+        messages.error(self.request, '❌ Error al crear el combo. Verifica los campos.')
+        return super().form_invalid(form)
+
+
+class ComboUpdateView(UpdateView):
+    """Edita un combo existente. Si se activa, desactiva los demás."""
+    model = Combo
+    template_name = 'combos/combo_form.html'
+    fields = ['nombre', 'descripcion', 'activo']
+    success_url = reverse_lazy('combos:combo_list')
+
+    def form_valid(self, form):
+        if form.cleaned_data.get('activo'):
+            messages.info(
+                self.request,
+                'ℹ️ Al activar este combo, los demás combos activos han sido desactivados automáticamente.'
+            )
+        messages.success(self.request, f'✅ Combo "{form.instance.nombre}" actualizado exitosamente.')
+        return super().form_valid(form)
+
+    def form_invalid(self, form):
+        messages.error(self.request, '❌ Error al actualizar el combo. Verifica los campos.')
+        return super().form_invalid(form)
+
+
+class ComboDeleteView(DeleteView):
+    """Elimina un combo (solo si no tiene retiros)."""
+    model = Combo
+    template_name = 'combos/combo_confirm_delete.html'
+    success_url = reverse_lazy('combos:combo_list')
+
+    def delete(self, request, *args, **kwargs):
+        combo = self.get_object()
+        if combo.registros.exists():
+            messages.error(
+                request,
+                f'⚠️ No se puede eliminar "{combo.nombre}" porque tiene {combo.registros.count()} retiro(s) registrado(s).'
+            )
+            return redirect('combos:combo_list')
+        
+        messages.success(request, f'🗑️ Combo "{combo.nombre}" eliminado exitosamente.')
+        return super().delete(request, *args, **kwargs)
+
+
+class ComboToggleView(View):
+    """Cambia el estado activo/inactivo de un combo. Solo 1 puede estar activo."""
+
+    def post(self, request, pk):
+        combo = get_object_or_404(Combo, pk=pk)
+        
+        if combo.activo:
+            # Si ya está activo y se hace toggle → simplemente desactivar
+            combo.activo = False
+            combo.save(update_fields=['activo', 'fecha_actualizacion'])
+            messages.success(request, f'❌ Combo "{combo.nombre}" desactivado.')
+        else:
+            # Si está inactivo y se hace toggle → activar ESTE y desactivar los demás
+            combo.activo = True
+            combo.save()  # Llama al save() personalizado que desactiva los otros
+            messages.info(
+                request, 
+                f'✅ Combo "{combo.nombre}" activado. Los demás combos han sido desactivados.'
+            )
+
+        if request.headers.get('X-Requested-With') == 'XMLHttpRequest':
+            return JsonResponse({
+                'success': True,
+                'activo': combo.activo,
+                'nombre': combo.nombre,
+                'otros_desactivados': combo.activo  # Indicador para UI
+            })
+
+        return redirect('combos:combo_list')

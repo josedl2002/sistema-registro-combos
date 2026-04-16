@@ -1,0 +1,132 @@
+{% extends 'combos/base.html' %}
+
+{% block title %}Gestión de Combos{% endblock %}
+
+{% block content %}
+<div class="card card-custom mb-4">
+    <div class="card-body">
+        <!-- Encabezado con estadísticas y botón crear -->
+        <div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-2">
+            <h4 class="mb-0">
+                <i class="bi bi-collection"></i> Gestión de Combos
+            </h4>
+            <a href="{% url 'combos:combo_create' %}" class="btn btn-primary-custom">
+                <i class="bi bi-plus-circle"></i> Nuevo Combo
+            </a>
+        </div>
+
+        <!-- Estadísticas -->
+        <div class="row g-3 mb-4">
+            <div class="col-md-4">
+                <div class="stats-card" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);">
+                    <i class="bi bi-collection" style="font-size: 2rem;"></i>
+                    <div class="stats-number">{{ total_combos }}</div>
+                    <div>Total Combos</div>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="stats-card" style="background: linear-gradient(135deg, #10B981 0%, #059669 100%);">
+                    <i class="bi bi-check-circle" style="font-size: 2rem;"></i>
+                    <div class="stats-number">{{ combos_activos }}</div>
+                    <div>Activos</div>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="stats-card" style="background: linear-gradient(135deg, #6B7280 0%, #4B5563 100%);">
+                    <i class="bi bi-x-circle" style="font-size: 2rem;"></i>
+                    <div class="stats-number">{{ combos_inactivos }}</div>
+                    <div>Inactivos</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Tabla de combos -->
+        <div class="table-responsive">
+            <table class="table-custom table-hover">
+                <thead>
+                    <tr>
+                        <th>Nombre</th>
+                        <th>Descripción</th>
+                        <th>Estado</th>
+                        <th>Retiros</th>
+                        <th>Acciones</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for combo in combos %}
+                    <tr class="{% if not combo.activo %}table-secondary{% endif %}">
+                        <td><strong>{{ combo.nombre }}</strong></td>
+                        <td class="text-muted">{{ combo.descripcion|truncatechars:50|default:"—" }}</td>
+                        <td>
+                            {% if combo.activo %}
+                            <span class="badge bg-success">✅ Activo</span>
+                            {% else %}
+                            <span class="badge bg-secondary">❌ Inactivo</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            <span class="badge bg-info">{{ combo.registros.count }}</span>
+                        </td>
+                        <td>
+                            <div class="btn-group btn-group-sm" role="group">
+                                <!-- Toggle estado -->
+                                <form method="post" action="{% url 'combos:combo_toggle' combo.id %}" class="d-inline">
+                                    {% csrf_token %}
+                                    <button type="submit" class="btn {% if combo.activo %}btn-outline-warning{% else %}btn-outline-success{% endif %}" 
+                                            title="{% if combo.activo %}Desactivar{% else %}Activar{% endif %}">
+                                        <i class="bi bi-toggle-{% if combo.activo %}on{% else %}off{% endif %}"></i>
+                                    </button>
+                                </form>
+                                <!-- Editar -->
+                                <a href="{% url 'combos:combo_update' combo.id %}" class="btn btn-outline-primary" title="Editar">
+                                    <i class="bi bi-pencil"></i>
+                                </a>
+                                <!-- Eliminar -->
+                                <a href="{% url 'combos:combo_delete' combo.id %}" class="btn btn-outline-danger" title="Eliminar"
+                                   onclick="return confirm('¿Eliminar combo \"{{ combo.nombre }}\"?')">
+                                    <i class="bi bi-trash"></i>
+                                </a>
+                            </div>
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="5" class="text-center text-muted py-4">
+                            <i class="bi bi-inbox fs-1 d-block mb-2"></i>
+                            No hay combos registrados
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+
+        <!-- Paginación -->
+        {% if is_paginated %}
+        <nav aria-label="Paginación" class="mt-4">
+            <ul class="pagination justify-content-center">
+                {% if page_obj.has_previous %}
+                <li class="page-item">
+                    <a class="page-link" href="?page=1">&laquo; Primera</a>
+                </li>
+                <li class="page-item">
+                    <a class="page-link" href="?page={{ page_obj.previous_page_number }}">Anterior</a>
+                </li>
+                {% endif %}
+                <li class="page-item active">
+                    <span class="page-link">Página {{ page_obj.number }} de {{ page_obj.paginator.num_pages }}</span>
+                </li>
+                {% if page_obj.has_next %}
+                <li class="page-item">
+                    <a class="page-link" href="?page={{ page_obj.next_page_number }}">Siguiente</a>
+                </li>
+                <li class="page-item">
+                    <a class="page-link" href="?page={{ page_obj.paginator.num_pages }}">Última &raquo;</a>
+                </li>
+                {% endif %}
+            </ul>
+        </nav>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

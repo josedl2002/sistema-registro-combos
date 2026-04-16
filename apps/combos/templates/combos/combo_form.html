@@ -1,0 +1,64 @@
+{% extends 'combos/base.html' %}
+
+{% block title %}{% if object %}Editar{% else %}Crear{% endif %} Combo{% endblock %}
+
+{% block content %}
+<div class="card card-custom">
+    <div class="card-body">
+        <h4 class="card-title mb-4">
+            <i class="bi bi-{% if object %}pencil{% else %}plus-circle{% endif %}"></i>
+            {% if object %}Editar Combo{% else %}Nuevo Combo{% endif %}
+        </h4>
+
+        <form method="post" class="row g-3">
+            {% csrf_token %}
+            
+            <!-- 🔹 Advertencia si se marca como activo -->
+            {% if form.activo.value %}
+            <div class="col-12">
+                <div class="alert alert-warning d-flex align-items-center" role="alert">
+                    <i class="bi bi-exclamation-triangle-fill fs-5 me-2"></i>
+                    <div>
+                        <strong>Nota:</strong> Al guardar este combo como <strong>Activo</strong>, 
+                        cualquier otro combo activo será desactivado automáticamente.
+                    </div>
+                </div>
+            </div>
+            {% endif %}
+
+            <div class="col-md-8">
+                <label class="form-label">Nombre del Combo *</label>
+                <input type="text" name="nombre" class="form-control" 
+                       value="{{ form.nombre.value|default:'' }}" required maxlength="100">
+                <small class="text-muted">Nombre único para identificar el combo</small>
+            </div>
+
+            <div class="col-md-4">
+                <label class="form-label">Estado</label>
+                <select name="activo" class="form-control">
+                    <option value="True" {% if form.activo.value %}selected{% endif %}>✅ Activo</option>
+                    <option value="False" {% if not form.activo.value %}selected{% endif %}>❌ Inactivo</option>
+                </select>
+            </div>
+
+            <div class="col-12">
+                <label class="form-label">Descripción</label>
+                <textarea name="descripcion" class="form-control" rows="4" 
+                          placeholder="Descripción del contenido del combo...">{{ form.descripcion.value|default:'' }}</textarea>
+                <small class="text-muted">Opcional. Describe qué incluye el combo.</small>
+            </div>
+
+            <div class="col-12 mt-4">
+                <div class="d-flex gap-2">
+                    <button type="submit" class="btn btn-primary-custom">
+                        <i class="bi bi-check-circle"></i> {% if object %}Actualizar{% else %}Crear{% endif %}
+                    </button>
+                    <a href="{% url 'combos:combo_list' %}" class="btn btn-outline-secondary">
+                        <i class="bi bi-x-circle"></i> Cancelar
+                    </a>
+                </div>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}

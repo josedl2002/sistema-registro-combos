@@ -2,7 +2,7 @@
 Forms for combos app.
 """
 from django import forms
-from .models import Combo, RegistroRetiro
+from .models import Combo, Trabajador, RegistroRetiro
 
 
 class BusquedaForm(forms.Form):
@@ -19,35 +19,39 @@ class BusquedaForm(forms.Form):
     )
 
 
-class RegistroForm(forms.ModelForm):
-    """Form for creating a new combo pickup registration."""
+class RegistroTrabajadorForm(forms.ModelForm):
+    """Form for creating a new worker manually."""
 
     class Meta:
-        model = RegistroRetiro
-        fields = ['cedula', 'nombre_completo', 'telefono', 'unidad_adscripcion', 'combo', 'observaciones']
+        model = Trabajador
+        fields = ['cedula', 'nombre', 'apellido', 'telefono', 'email', 'unidad_adscripcion', 'cargo']
         widgets = {
             'cedula': forms.TextInput(attrs={
                 'class': 'form-control',
                 'placeholder': 'Número de cédula',
             }),
-            'nombre_completo': forms.TextInput(attrs={
+            'nombre': forms.TextInput(attrs={
                 'class': 'form-control',
-                'placeholder': 'Nombre completo de la persona',
+                'placeholder': 'Nombre',
+            }),
+            'apellido': forms.TextInput(attrs={
+                'class': 'form-control',
+                'placeholder': 'Apellido',
             }),
             'telefono': forms.TextInput(attrs={
                 'class': 'form-control',
                 'placeholder': 'Teléfono de contacto (opcional)',
             }),
+            'email': forms.EmailInput(attrs={
+                'class': 'form-control',
+                'placeholder': 'Correo electrónico (opcional)',
+            }),
             'unidad_adscripcion': forms.TextInput(attrs={
                 'class': 'form-control',
                 'placeholder': 'Unidad de adscripción',
             }),
-            'combo': forms.Select(attrs={
+            'cargo': forms.TextInput(attrs={
                 'class': 'form-control',
-            }),
-            'observaciones': forms.Textarea(attrs={
-                'class': 'form-control',
-                'rows': 3,
-                'placeholder': 'Observaciones adicionales (opcional)',
+                'placeholder': 'Cargo',
             }),
         }

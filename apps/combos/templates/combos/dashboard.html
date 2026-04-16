@@ -1,6 +1,6 @@
 {% extends 'combos/base.html' %}
 
-{% block title %}Retiro de Combos{% endblock %}
+{% block title %}{% if combo_activo %}{{ combo_activo.nombre }} - {% endif %}Retiro de Combos{% endblock %}
 
 {% block content %}
 <!-- Search Section -->
@@ -13,9 +13,9 @@
         <div class="col-md-6">
             <div class="input-group input-group-lg">
                 <span class="input-group-text"><i class="bi bi-search"></i></span>
-                <input type="text" name="cedula" 
-                       class="form-control form-control-lg" 
-                       placeholder="Ingrese número de cédula..." 
+                <input type="text" name="cedula"
+                       class="form-control form-control-lg"
+                       placeholder="Ingrese número de cédula..."
                        value="{{ cedula|default:'' }}" autofocus required>
                 <button type="submit" class="btn btn-primary-custom">
                     <i class="bi bi-search"></i> Buscar
@@ -32,8 +32,8 @@
         <h4 class="card-title mb-4 text-center text-primary">
             <i class="bi bi-person-check"></i> Datos de la Persona
         </h4>
-        
-        <!-- Datos Personales - Solo 5 campos -->
+
+        <!-- Datos Personales -->
         <div class="row g-3 mb-4">
             <div class="col-md-4">
                 <div class="d-flex align-items-center p-3 bg-light rounded">
@@ -82,18 +82,33 @@
             </div>
         </div>
 
-        <!-- Botón de Retiro de Combo -->
-        <div class="text-center mt-4 pt-4 border-top">
-            <form method="post" action="{% url 'combos:marcar_retiro' cedula persona_data.nombre_completo persona_data.unidad_adscripcion persona_data.cargo %}">
-                {% csrf_token %}
-                <button type="submit" class="btn btn-retiro" 
-                        onclick="return confirm('¿Confirmar que {{ persona_data.nombre_completo }} ya retiró su combo?')">
-                    <i class="bi bi-check-circle"></i> YA RETIRÓ SU COMBO
+        <!-- 🔹 UN SOLO BOTÓN: Estado de retiro -->
+        <div class="text-center mt-4">
+            {% if ya_retiro %}
+                <!-- Botón: Ya retiró -->
+                <button type="button" class="btn btn-success btn-lg w-100" disabled>
+                    <i class="bi bi-check-circle"></i> Ya retiró
                 </button>
-            </form>
+            {% elif combo_activo %}
+                <!-- Botón: Marcar retiro -->
+                <form method="post" action="{% url 'combos:marcar_retiro' persona_data.cedula combo_activo.id %}">
+                    {% csrf_token %}
+                    <button type="submit" class="btn btn-retiro btn-lg w-100"
+                            onclick="return confirm('¿Confirmar que {{ persona_data.nombre_completo }} retiró el combo {{ combo_activo.nombre }}?')">
+                        <i class="bi bi-gift"></i> Marcar como retirado
+                    </button>
+                </form>
+            {% else %}
+                <!-- Botón: Sin combos activos -->
+                <button type="button" class="btn btn-secondary btn-lg w-100" disabled>
+                    <i class="bi bi-info-circle"></i> Sin combos activos
+                </button>
+            {% endif %}
         </div>
+        
     </div>
 </div>
+
 {% elif cedula %}
 <div class="alert alert-warning text-center">
     <i class="bi bi-exclamation-triangle fs-2 d-block mb-2"></i>

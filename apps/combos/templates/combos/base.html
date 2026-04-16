@@ -167,19 +167,31 @@
     <div class="container">
         <div class="main-container">
             <!-- Navigation -->
-            <div class="navbar-custom d-flex justify-content-between align-items-center">
-                <h4 class="text-white mb-0">
-                    <i class="bi bi-box-seam"></i> Sistema de Retiro de Combos
-                </h4>
-                <div class="d-flex gap-2">
-                    <a href="{% url 'combos:dashboard' %}" class="nav-link {% if request.resolver_match.url_name == 'dashboard' %}active{% endif %}">
-                        <i class="bi bi-search"></i> Buscar
-                    </a>
-                    <a href="{% url 'combos:reportes' %}" class="nav-link {% if request.resolver_match.url_name == 'reportes' %}active{% endif %}">
-                        <i class="bi bi-graph-up"></i> Reportes
-                    </a>
+                <div class="navbar-custom d-flex justify-content-between align-items-center flex-wrap gap-2">
+                    <div class="d-flex align-items-center gap-2 flex-wrap">
+                        <h4 class="text-white mb-0">
+                            <i class="bi bi-box-seam"></i> Sistema de Retiro de Combos
+                        </h4>
+                        <!-- Badge con nombre del combo activo -->
+                        {% if combo_activo and combo_activo.activo %}
+                        <span class="badge bg-success fs-6 px-3 py-2">
+                            <i class="bi bi-check-circle"></i> {{ combo_activo.nombre }}
+                        </span>
+                        {% endif %}
+                    </div>
+                    <div class="d-flex gap-2">
+                        <a href="{% url 'combos:dashboard' %}" class="nav-link {% if request.resolver_match.url_name == 'dashboard' %}active{% endif %}">
+                            <i class="bi bi-search"></i> Buscar
+                        </a>
+                        <a href="{% url 'combos:reportes' %}" class="nav-link {% if request.resolver_match.url_name == 'reportes' %}active{% endif %}">
+                            <i class="bi bi-graph-up"></i> Reportes
+                        </a>
+                        <!-- 🔹 Enlace a Gestión de Combos (SIN restricción de staff) -->
+                        <a href="{% url 'combos:combo_list' %}" class="nav-link {% if 'combo_' in request.resolver_match.url_name %}active{% endif %}">
+                            <i class="bi bi-gear"></i> Gestionar
+                        </a>
+                    </div>
                 </div>
-            </div>
 
             <!-- Messages -->
             {% if messages %}
