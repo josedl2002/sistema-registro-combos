@@ -1,118 +1,146 @@
 {% extends 'combos/base.html' %}
 
-{% block title %}{% if combo_activo %}{{ combo_activo.nombre }} - {% endif %}Retiro de Combos{% endblock %}
+{% block title %}{% if combo_activo %}{{ combo_activo.nombre }} - {% endif %}Retiro de Combos - INFERRENOS{% endblock %}
 
 {% block content %}
 <!-- Search Section -->
-<div class="search-box">
-    <h3 class="mb-4 text-center">
-        <i class="bi bi-person-badge"></i> Buscar Persona por Cédula
+<div class="search-box text-center">
+    <h3 class="fw-bold mb-4" style="color: var(--primary-blue);">
+        <i class="bi bi-person-badge-fill me-2"></i> Buscar Persona por Cédula
     </h3>
     <form method="post" class="row g-3 justify-content-center">
         {% csrf_token %}
-        <div class="col-md-6">
+        <div class="col-md-7">
             <div class="input-group input-group-lg">
-                <span class="input-group-text"><i class="bi bi-search"></i></span>
+                <span class="input-group-text border-0" style="background: var(--bg-light); color: var(--text-gray);"><i class="bi bi-credit-card-2-front"></i></span>
                 <input type="text" name="cedula"
-                       class="form-control form-control-lg"
-                       placeholder="Ingrese número de cédula..."
+                       class="form-control form-control-lg border-0"
+                       style="background: var(--bg-light);"
+                       placeholder="Ingrese número de cédula (ej: 12345678)"
                        value="{{ cedula|default:'' }}" autofocus required>
-                <button type="submit" class="btn btn-primary-custom">
-                    <i class="bi bi-search"></i> Buscar
+                <button type="submit" class="btn btn-primary-custom px-5">
+                    <i class="bi bi-search me-2"></i>BUSCAR
                 </button>
             </div>
         </div>
     </form>
+    <p class="text-center mt-3 mb-0" style="color: var(--text-gray); font-size: 0.85rem;">
+        <i class="bi bi-info-circle me-1"></i> Ingrese la cédula sin puntos ni espacios
+    </p>
 </div>
 
 <!-- Results Section -->
 {% if persona_data %}
-<div class="card card-custom mb-4">
-    <div class="card-body">
-        <h4 class="card-title mb-4 text-center text-primary">
-            <i class="bi bi-person-check"></i> Datos de la Persona
+<div class="card card-custom shadow-sm border-0 rounded-3">
+    <div class="card-body p-4 p-md-5">
+        <h4 class="fw-bold mb-4" style="color: var(--primary-blue); font-size: 1.25rem;">
+            <i class="bi bi-person-check-fill me-2"></i> DATOS DE LA PERSONA ENCONTRADA
         </h4>
 
-        <!-- Datos Personales -->
-        <div class="row g-3 mb-4">
+        <!-- 4. ALERTA DE ESTADO (AL TOPE) -->
+        {% if ya_retiro %}
+            <div class="alert mb-5 d-flex align-items-center shadow-sm" style="background-color: #E6EEFA; border-left: 5px solid var(--primary-blue); color: var(--primary-blue); border-radius: 0 8px 8px 0;">
+                <i class="bi bi-shield-check fs-3 me-3"></i>
+                <div class="fw-bold text-uppercase" style="font-size: 0.95rem; letter-spacing: 0.5px;">
+                    EL TRABAJADOR YA RETIRÓ ESTE COMBO
+                </div>
+            </div>
+        {% endif %}
+
+        <!-- 5. LAYOUT (Grid 3x2) -->
+        <div class="row g-4 mb-4">
+            <!-- Fila 1: Cédula | Nombre | Apellido -->
             <div class="col-md-4">
-                <div class="d-flex align-items-center p-3 bg-light rounded">
-                    <i class="bi bi-person-vcard text-primary fs-3 me-3"></i>
+                <div class="d-flex align-items-center">
+                    <div class="icon-container me-3 d-flex align-items-center justify-content-center" style="width: 50px; height: 50px;">
+                        <i class="bi bi-person-vcard fs-2" style="color: var(--primary-blue);"></i>
+                    </div>
                     <div>
-                        <small class="text-muted d-block">Cédula</small>
-                        <strong class="fs-5">{{ persona_data.cedula|default:cedula }}</strong>
+                        <div class="text-muted text-uppercase fw-bold mb-1" style="font-size: 0.75rem; letter-spacing: 0.5px;">Cédula</div>
+                        <div class="h5 mb-0 fw-bold" style="color: #212529;">{{ persona_data.cedula|default:cedula }}</div>
                     </div>
                 </div>
             </div>
             <div class="col-md-4">
-                <div class="d-flex align-items-center p-3 bg-light rounded">
-                    <i class="bi bi-person text-primary fs-3 me-3"></i>
+                <div class="d-flex align-items-center">
+                    <div class="icon-container me-3 d-flex align-items-center justify-content-center" style="width: 50px; height: 50px;">
+                        <i class="bi bi-person-fill fs-2" style="color: var(--primary-blue);"></i>
+                    </div>
                     <div>
-                        <small class="text-muted d-block">Nombre</small>
-                        <strong class="fs-5">{{ persona_data.nombre }}</strong>
+                        <div class="text-muted text-uppercase fw-bold mb-1" style="font-size: 0.75rem; letter-spacing: 0.5px;">Nombre</div>
+                        <div class="h5 mb-0 fw-bold" style="color: #212529;">{{ persona_data.nombre }}</div>
                     </div>
                 </div>
             </div>
             <div class="col-md-4">
-                <div class="d-flex align-items-center p-3 bg-light rounded">
-                    <i class="bi bi-person text-primary fs-3 me-3"></i>
+                <div class="d-flex align-items-center">
+                    <div class="icon-container me-3 d-flex align-items-center justify-content-center" style="width: 50px; height: 50px;">
+                        <i class="bi bi-person-badge fs-2" style="color: var(--primary-blue);"></i>
+                    </div>
                     <div>
-                        <small class="text-muted d-block">Apellido</small>
-                        <strong class="fs-5">{{ persona_data.apellido }}</strong>
+                        <div class="text-muted text-uppercase fw-bold mb-1" style="font-size: 0.75rem; letter-spacing: 0.5px;">Apellido</div>
+                        <div class="h5 mb-0 fw-bold" style="color: #212529;">{{ persona_data.apellido }}</div>
                     </div>
                 </div>
             </div>
-            <div class="col-md-6">
-                <div class="d-flex align-items-center p-3 bg-light rounded">
-                    <i class="bi bi-building text-success fs-3 me-3"></i>
+
+            <!-- Fila 2: Unidad (col-8) | Cargo (col-4) -->
+            <div class="col-md-8 mt-md-5">
+                <div class="d-flex align-items-center">
+                    <div class="icon-container me-3 d-flex align-items-center justify-content-center" style="width: 50px; height: 50px;">
+                        <i class="bi bi-building fs-2" style="color: var(--primary-blue);"></i>
+                    </div>
                     <div>
-                        <small class="text-muted d-block">Unidad de Adscripción</small>
-                        <strong>{{ persona_data.unidad_adscripcion|default:"No disponible" }}</strong>
+                        <div class="text-muted text-uppercase fw-bold mb-1" style="font-size: 0.75rem; letter-spacing: 0.5px;">Unidad de Adscripción</div>
+                        <div class="h5 mb-0 fw-bold" style="color: #212529;">{{ persona_data.unidad_adscripcion|default:"-" }}</div>
                     </div>
                 </div>
             </div>
-            <div class="col-md-6">
-                <div class="d-flex align-items-center p-3 bg-light rounded">
-                    <i class="bi bi-briefcase text-danger fs-3 me-3"></i>
+            <div class="col-md-4 mt-md-5">
+                <div class="d-flex align-items-center">
+                    <div class="icon-container me-3 d-flex align-items-center justify-content-center" style="width: 50px; height: 50px;">
+                        <i class="bi bi-briefcase-fill fs-2" style="color: var(--primary-blue);"></i>
+                    </div>
                     <div>
-                        <small class="text-muted d-block">Cargo</small>
-                        <strong>{{ persona_data.cargo|default:"No disponible" }}</strong>
+                        <div class="text-muted text-uppercase fw-bold mb-1" style="font-size: 0.75rem; letter-spacing: 0.5px;">Cargo</div>
+                        <div class="h5 mb-0 fw-bold" style="color: #212529;">{{ persona_data.cargo|default:"-" }}</div>
                     </div>
                 </div>
             </div>
         </div>
 
-        <!-- 🔹 UN SOLO BOTÓN: Estado de retiro -->
-        <div class="text-center mt-4">
-            {% if ya_retiro %}
-                <!-- Botón: Ya retiró -->
-                <button type="button" class="btn btn-success btn-lg w-100" disabled>
-                    <i class="bi bi-check-circle"></i> Ya retiró
-                </button>
-            {% elif combo_activo %}
-                <!-- Botón: Marcar retiro -->
-                <form method="post" action="{% url 'combos:marcar_retiro' persona_data.cedula combo_activo.id %}">
-                    {% csrf_token %}
-                    <button type="submit" class="btn btn-retiro btn-lg w-100"
-                            onclick="return confirm('¿Confirmar que {{ persona_data.nombre_completo }} retiró el combo {{ combo_activo.nombre }}?')">
-                        <i class="bi bi-gift"></i> Marcar como retirado
-                    </button>
-                </form>
-            {% else %}
-                <!-- Botón: Sin combos activos -->
-                <button type="button" class="btn btn-secondary btn-lg w-100" disabled>
-                    <i class="bi bi-info-circle"></i> Sin combos activos
-                </button>
-            {% endif %}
-        </div>
-        
+        <!-- Botón de Acción (Solo si NO ha retirado) -->
+        {% if not ya_retiro %}
+            <div class="text-center mt-5 pt-4 border-top">
+                {% if combo_activo %}
+                    <form method="post" action="{% url 'combos:marcar_retiro' persona_data.cedula combo_activo.id %}">
+                        {% csrf_token %}
+                        <button type="submit" class="btn btn-primary-custom py-3 px-5 fs-5 text-uppercase fw-bold shadow-sm"
+                                onclick="return confirm('¿Confirmar que {{ persona_data.nombre_completo }} retiro el combo {{ combo_activo.nombre }}?')">
+                            <i class="bi bi-check-circle-fill me-2"></i> MARCAR COMO RETIRADO
+                        </button>
+                    </form>
+                {% else %}
+                    <div class="alert alert-warning border-0 shadow-sm d-inline-block px-5">
+                        <i class="bi bi-exclamation-triangle-fill fs-4 me-3"></i>
+                        No hay ningún combo activo en el sistema para realizar el retiro.
+                    </div>
+                {% endif %}
+            </div>
+        {% endif %}
     </div>
 </div>
+{% endif %}
 
-{% elif cedula %}
-<div class="alert alert-warning text-center">
-    <i class="bi bi-exclamation-triangle fs-2 d-block mb-2"></i>
-    No se encontraron datos para la cédula: <strong>{{ cedula }}</strong>
+{% if cedula and not persona_data %}
+<div class="alert alert-warning border-0 shadow-sm animate__animated animate__fadeIn mt-4">
+    <div class="d-flex align-items-center p-2">
+        <i class="bi bi-exclamation-circle-fill fs-3 me-3"></i>
+        <div>
+            <strong>No se encontró el registro</strong><br>
+            La cédula <strong>{{ cedula }}</strong> no existe en la base de datos institucional.
+        </div>
+    </div>
 </div>
 {% endif %}
 {% endblock %}

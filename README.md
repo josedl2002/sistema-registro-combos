@@ -1,4 +1,4 @@
-# Sistema de Retiro de Combos
+# Sistema de Registro de Combos
 
 Sistema Django para gestionar el retiro de combos con búsqueda por cédula, marcado de retiro y exportación a Excel.
 

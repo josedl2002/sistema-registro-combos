@@ -1,157 +1,112 @@
 {% extends 'combos/base.html' %}
 
-{% block title %}Reportes - Retiro de Combos{% endblock %}
+{% block title %}Reporte de Retiros - INFERRENOS{% endblock %}
 
 {% block content %}
-<!-- Statistics Cards -->
-<div class="row mb-4">
-    <div class="col-md-4 mb-3">
-        <div class="stats-card">
-            <i class="bi bi-clipboard-data" style="font-size: 2rem;"></i>
-            <div class="stats-number">{{ estadisticas.total }}</div>
-            <div>Total Retiros</div>
-        </div>
-    </div>
-    <div class="col-md-4 mb-3">
-        <div class="stats-card" style="background: linear-gradient(135deg, #10B981 0%, #059669 100%);">
-            <i class="bi bi-gift" style="font-size: 2rem;"></i>
-            <div class="stats-number">{{ estadisticas.combos_disponibles }}</div>
-            <div>Combos Activos</div>
-        </div>
-    </div>
-    <div class="col-md-4 mb-3">
-        <div class="stats-card" style="background: linear-gradient(135deg, #6366F1 0%, #4F46E5 100%);">
-            <i class="bi bi-people" style="font-size: 2rem;"></i>
-            <div class="stats-number">{{ trabajadores_total }}</div>
-            <div>Trabajadores</div>
-        </div>
-    </div>
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h2 class="fw-bold m-0" style="color: var(--primary-blue);">
+        <i class="bi bi-file-earmark-text me-2"></i> Reporte de Retiros
+    </h2>
+    <a href="{% url 'combos:exportar_excel' %}?{{ request.GET.urlencode }}" class="btn btn-success" style="background-color: #1D6F42; border: none; font-weight: 600; padding: 10px 20px;">
+        <i class="bi bi-file-earmark-excel me-2"></i> Exportar a Excel
+    </a>
 </div>
 
-<!-- Filters -->
-<div class="card card-custom mb-4">
+<!-- Filtros -->
+<div class="card-custom mb-4">
     <div class="card-body">
-        <h5 class="card-title mb-4">
-            <i class="bi bi-funnel"></i> Filtros
+        <h5 class="fw-bold mb-3" style="font-size: 1rem; color: var(--text-gray);">
+            <i class="bi bi-funnel me-1"></i> FILTRAR RESULTADOS
         </h5>
         <form method="get" class="row g-3">
             <div class="col-md-3">
-                <label class="form-label">Cédula</label>
-                <input type="text" name="cedula" class="form-control"
-                       value="{{ filtros.cedula|default:'' }}" placeholder="Buscar cédula...">
+                <label class="form-label text-uppercase small fw-bold">Cédula</label>
+                <input type="text" name="cedula" class="form-control" placeholder="Buscar por cédula..." value="{{ filtros.cedula|default:'' }}">
             </div>
             <div class="col-md-3">
-                <label class="form-label">Combo</label>
-                <select name="combo_id" class="form-control">
-                    <option value="">Todos</option>
-                    {% for combo in combos %}
-                    <option value="{{ combo.id }}" {% if filtros.combo_id == combo.id|stringformat:"s" %}selected{% endif %}>
-                        {{ combo.nombre }}
-                    </option>
+                <label class="form-label text-uppercase small fw-bold">Combo</label>
+                <select name="combo_id" class="form-select form-control">
+                    <option value="">Todos los combos</option>
+                    {% for c in combos %}
+                        <option value="{{ c.id }}" {% if filtros.combo_id == c.id|stringformat:"i" %}selected{% endif %}>{{ c.nombre }}</option>
                     {% endfor %}
                 </select>
             </div>
             <div class="col-md-2">
-                <label class="form-label">Desde</label>
-                <input type="date" name="fecha_desde" class="form-control"
-                       value="{{ filtros.fecha_desde|default:'' }}">
+                <label class="form-label text-uppercase small fw-bold">Desde</label>
+                <input type="date" name="fecha_desde" class="form-control" value="{{ filtros.fecha_desde|default:'' }}">
             </div>
             <div class="col-md-2">
-                <label class="form-label">Hasta</label>
-                <input type="date" name="fecha_hasta" class="form-control"
-                       value="{{ filtros.fecha_hasta|default:'' }}">
+                <label class="form-label text-uppercase small fw-bold">Hasta</label>
+                <input type="date" name="fecha_hasta" class="form-control" value="{{ filtros.fecha_hasta|default:'' }}">
             </div>
             <div class="col-md-2 d-flex align-items-end">
                 <button type="submit" class="btn btn-primary-custom w-100">
-                    <i class="bi bi-funnel"></i> Filtrar
+                    <i class="bi bi-search me-1"></i> FILTRAR
                 </button>
-            </div>
-            <div class="col-md-12 d-flex gap-2">
-                <a href="{% url 'combos:reportes' %}" class="btn btn-outline-secondary">
-                    <i class="bi bi-x-circle"></i> Limpiar
-                </a>
-                <a href="{% url 'combos:exportar_excel' %}?{{ filtros.urlencode }}"
-                   class="btn btn-success-custom ms-auto">
-                    <i class="bi bi-file-earmark-excel"></i> Exportar Excel
-                </a>
             </div>
         </form>
     </div>
 </div>
 
-<!-- Results Table -->
-<div class="card card-custom">
-    <div class="card-body">
-        <h5 class="card-title mb-4">
-            <i class="bi bi-table"></i> Registros de Retiro
-        </h5>
-
-        {% if registros %}
-        <div class="table-responsive">
-            <table class="table-custom table-hover">
-                <thead>
-                    <tr>
-                        <th>#</th>
-                        <th>Cédula</th>
-                        <th>Trabajador</th>
-                        <th>Unidad</th>
-                        <th>Cargo</th>
-                        <th>Combo</th>
-                        <th>Fecha y Hora de Retiro</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    {% for registro in registros %}
-                    <tr>
-                        <td>{{ forloop.counter }}</td>
-                        <td><strong>{{ registro.trabajador.cedula }}</strong></td>
-                        <td>{{ registro.trabajador.nombre_completo }}</td>
-                        <td>{{ registro.trabajador.unidad_adscripcion|default:"—" }}</td>
-                        <td>{{ registro.trabajador.cargo|default:"—" }}</td>
-                        <td><span class="badge bg-primary">{{ registro.combo.nombre }}</span></td>
-                        <td>{{ registro.fecha_retiro|date:"d/m/Y H:i:s" }}</td>
-                    </tr>
-                    {% endfor %}
-                </tbody>
-            </table>
-        </div>
-
-        <!-- Pagination -->
-        {% if is_paginated %}
-        <nav aria-label="Paginación">
-            <ul class="pagination justify-content-center">
-                {% if page_obj.has_previous %}
-                <li class="page-item">
-                    <a class="page-link" href="?page=1&{{ filtros.urlencode }}">&laquo; Primera</a>
-                </li>
-                <li class="page-item">
-                    <a class="page-link" href="?page={{ page_obj.previous_page_number }}&{{ filtros.urlencode }}">Anterior</a>
-                </li>
-                {% endif %}
-
-                <li class="page-item active">
-                    <span class="page-link">
-                        Página {{ page_obj.number }} de {{ page_obj.paginator.num_pages }}
-                    </span>
-                </li>
-
-                {% if page_obj.has_next %}
-                <li class="page-item">
-                    <a class="page-link" href="?page={{ page_obj.next_page_number }}&{{ filtros.urlencode }}">Siguiente</a>
-                </li>
-                <li class="page-item">
-                    <a class="page-link" href="?page={{ page_obj.paginator.num_pages }}&{{ filtros.urlencode }}">Última &raquo;</a>
-                </li>
-                {% endif %}
-            </ul>
-        </nav>
-        {% endif %}
-
-        {% else %}
-        <div class="alert alert-info">
-            <i class="bi bi-info-circle"></i> No se encontraron registros con los filtros aplicados.
-        </div>
-        {% endif %}
+<!-- Tabla de Resultados -->
+<div class="card-custom">
+    <div class="table-responsive">
+        <table class="table-custom">
+            <thead>
+                <tr>
+                    <th>Cédula</th>
+                    <th>Trabajador</th>
+                    <th>Unidad Adscripción</th>
+                    <th>Cargo</th>
+                    <th>Combo Retirado</th>
+                    <th>Fecha y Hora</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for registro in registros %}
+                <tr>
+                    <td class="fw-bold">{{ registro.trabajador.cedula }}</td>
+                    <td>{{ registro.trabajador.nombre_completo }}</td>
+                    <td>{{ registro.trabajador.unidad_adscripcion|default:"-" }}</td>
+                    <td>{{ registro.trabajador.cargo|default:"-" }}</td>
+                    <td>
+                        <span class="badge badge-soft-active">
+                            <i class="bi bi-box-seam me-1"></i> {{ registro.combo.nombre }}
+                        </span>
+                    </td>
+                    <td class="text-muted">
+                        {{ registro.fecha_retiro|date:"d/m/Y" }}<br>
+                        <small>{{ registro.fecha_retiro|date:"H:i:s" }}</small>
+                    </td>
+                </tr>
+                {% empty %}
+                <tr>
+                    <td colspan="6" class="text-center py-5 text-muted">
+                        <i class="bi bi-inbox fs-1 d-block mb-3"></i>
+                        No se encontraron registros de retiro con los filtros aplicados.
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
     </div>
 </div>
+
+<!-- Paginación -->
+{% if is_paginated %}
+<nav class="mt-4">
+    <ul class="pagination justify-content-center">
+        {% if page_obj.has_previous %}
+            <li class="page-item"><a class="page-link" href="?page={{ page_obj.previous_page_number }}{% for key, value in filtros.items %}{% if key != 'page' %}&{{ key }}={{ value }}{% endif %}{% endfor %}">&laquo;</a></li>
+        {% endif %}
+        
+        <li class="page-item active"><span class="page-link">Página {{ page_obj.number }} de {{ paginator.num_pages }}</span></li>
+        
+        {% if page_obj.has_next %}
+            <li class="page-item"><a class="page-link" href="?page={{ page_obj.next_page_number }}{% for key, value in filtros.items %}{% if key != 'page' %}&{{ key }}={{ value }}{% endif %}{% endfor %}">&raquo;</a></li>
+        {% endif %}
+    </ul>
+</nav>
+{% endif %}
 {% endblock %}

@@ -151,7 +151,7 @@ class DBPersonalClient:
         """
         persona_data = self.buscar_por_cedula(cedula)
         if not persona_data:
-            return None, "Persona no encontrada en la base de datos MPPT", None
+            return None, None, None
         
         try:
             # Get or create con actualización automática de datos

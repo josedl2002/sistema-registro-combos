@@ -1,64 +1,66 @@
 {% extends 'combos/base.html' %}
 
-{% block title %}{% if object %}Editar{% else %}Crear{% endif %} Combo{% endblock %}
+{% block title %}{% if object %}Editar{% else %}Crear{% endif %} Combo - INFERRENOS{% endblock %}
 
 {% block content %}
-<div class="card card-custom">
-    <div class="card-body">
-        <h4 class="card-title mb-4">
-            <i class="bi bi-{% if object %}pencil{% else %}plus-circle{% endif %}"></i>
-            {% if object %}Editar Combo{% else %}Nuevo Combo{% endif %}
-        </h4>
+<div class="row justify-content-center">
+    <div class="col-md-7">
+        <div class="d-flex align-items-center mb-4">
+            <a href="{% url 'combos:combo_list' %}" class="btn btn-outline-secondary btn-sm me-3 border-0">
+                <i class="bi bi-arrow-left fs-4"></i>
+            </a>
+            <h2 class="fw-bold m-0" style="color: var(--primary-blue);">
+                {% if object %}Editar{% else %}Crear Nuevo{% endif %} Combo
+            </h2>
+        </div>
 
-        <form method="post" class="row g-3">
-            {% csrf_token %}
-            
-            <!-- 🔹 Advertencia si se marca como activo -->
-            {% if form.activo.value %}
-            <div class="col-12">
-                <div class="alert alert-warning d-flex align-items-center" role="alert">
-                    <i class="bi bi-exclamation-triangle-fill fs-5 me-2"></i>
-                    <div>
-                        <strong>Nota:</strong> Al guardar este combo como <strong>Activo</strong>, 
-                        cualquier otro combo activo será desactivado automáticamente.
+        <div class="card-custom">
+            <div class="card-body">
+                <form method="post">
+                    {% csrf_token %}
+                    
+                    <div class="mb-4">
+                        <label class="form-label text-uppercase small fw-bold">Nombre del Combo</label>
+                        <input type="text" name="nombre" class="form-control" 
+                               placeholder="Ej: Combo Alimenticio Abril 2026"
+                               value="{{ form.nombre.value|default:'' }}" required>
+                        {% if form.nombre.errors %}
+                            <div class="text-danger small mt-1">{{ form.nombre.errors }}</div>
+                        {% endif %}
                     </div>
-                </div>
-            </div>
-            {% endif %}
 
-            <div class="col-md-8">
-                <label class="form-label">Nombre del Combo *</label>
-                <input type="text" name="nombre" class="form-control" 
-                       value="{{ form.nombre.value|default:'' }}" required maxlength="100">
-                <small class="text-muted">Nombre único para identificar el combo</small>
-            </div>
+                    <div class="mb-4">
+                        <label class="form-label text-uppercase small fw-bold">Descripción / Contenido</label>
+                        <textarea name="description" class="form-control" rows="4" 
+                                  placeholder="Detalla los productos que incluye el beneficio...">{{ form.description.value|default:'' }}</textarea>
+                        {% if form.description.errors %}
+                            <div class="text-danger small mt-1">{{ form.description.errors }}</div>
+                        {% endif %}
+                    </div>
 
-            <div class="col-md-4">
-                <label class="form-label">Estado</label>
-                <select name="activo" class="form-control">
-                    <option value="True" {% if form.activo.value %}selected{% endif %}>✅ Activo</option>
-                    <option value="False" {% if not form.activo.value %}selected{% endif %}>❌ Inactivo</option>
-                </select>
-            </div>
+                    <div class="mb-4">
+                        <div class="form-check form-switch p-3" style="background: var(--bg-light); border-radius: 8px;">
+                            <input class="form-check-input ms-0 me-3" type="checkbox" name="activo" id="id_activo" 
+                                   style="width: 2.5em; height: 1.25em;"
+                                   {% if form.activo.value %}checked{% endif %}>
+                            <label class="form-check-label fw-bold" for="id_activo">
+                                ESTABLECER COMO COMBO ACTIVO
+                            </label>
+                            <p class="small text-muted mb-0 mt-1 ms-5">
+                                <i class="bi bi-info-circle me-1"></i> Al activar este combo, los demás se desactivarán automáticamente.
+                            </p>
+                        </div>
+                    </div>
 
-            <div class="col-12">
-                <label class="form-label">Descripción</label>
-                <textarea name="descripcion" class="form-control" rows="4" 
-                          placeholder="Descripción del contenido del combo...">{{ form.descripcion.value|default:'' }}</textarea>
-                <small class="text-muted">Opcional. Describe qué incluye el combo.</small>
+                    <div class="d-grid gap-2 d-md-flex justify-content-md-end mt-5">
+                        <a href="{% url 'combos:combo_list' %}" class="btn btn-light px-4">CANCELAR</a>
+                        <button type="submit" class="btn btn-primary-custom px-5 text-uppercase">
+                            <i class="bi bi-save me-2"></i> GUARDAR COMBO
+                        </button>
+                    </div>
+                </form>
             </div>
-
-            <div class="col-12 mt-4">
-                <div class="d-flex gap-2">
-                    <button type="submit" class="btn btn-primary-custom">
-                        <i class="bi bi-check-circle"></i> {% if object %}Actualizar{% else %}Crear{% endif %}
-                    </button>
-                    <a href="{% url 'combos:combo_list' %}" class="btn btn-outline-secondary">
-                        <i class="bi bi-x-circle"></i> Cancelar
-                    </a>
-                </div>
-            </div>
-        </form>
+        </div>
     </div>
 </div>
 {% endblock %}

@@ -103,6 +103,12 @@ class MarcarRetiroView(View):
         
         messages.success(
             request,
+            f'✅ {trabajador.nombre_completo} - Combo "{combo.nombre}" retirarse exitosamente a las {registro.fecha_retiro:%H:%M}'
+        )
+        return redirect('combos:dashboard')
+        
+        messages.success(
+            request,
             f'✅ {trabajador.nombre_completo} - Combo "{combo.nombre}" retirado exitosamente a las {registro.fecha_retiro:%H:%M}'
         )
         return redirect('combos:dashboard')
