@@ -10,7 +10,7 @@ Vistas principales:
 """
 from typing import Any
 from django.db.models import Q, QuerySet
-from django.http import HttpRequest, HttpResponse, JsonResponse
+from django.http import HttpRequest, HttpResponse, HttpResponseRedirect, JsonResponse
 from django.shortcuts import render, redirect, get_object_or_404
 from django.contrib import messages
 from django.utils import timezone
@@ -29,12 +29,16 @@ class DashboardView(View):
     def get(self, request: HttpRequest) -> HttpResponse:
         combo_activo = Combo.objects.filter(activo=True).order_by('nombre').first()
         
+        puede_retirar = combo_activo is not None
+
         return render(request, self.template_name, {
             'cedula': '',
             'persona_data': None,
             'trabajador': None,
             'ya_retiro': False,
+            'combo_retirado': None,
             'combo_activo': combo_activo,
+            'puede_retirar': puede_retirar,
         })
 
     def post(self, request: HttpRequest) -> HttpResponse:
@@ -43,12 +47,15 @@ class DashboardView(View):
         if not cedula:
             messages.error(request, 'Ingrese una cédula para buscar')
             combo_activo = Combo.objects.filter(activo=True).order_by('nombre').first()
+            puede_retirar = combo_activo is not None
             return render(request, self.template_name, {
                 'cedula': cedula,
                 'persona_data': None,
                 'trabajador': None,
                 'ya_retiro': False,
+                'combo_retirado': None,
                 'combo_activo': combo_activo,
+                'puede_retirar': puede_retirar,
             })
 
         persona_data, error, trabajador = db_personal_client.sincronizar_trabajador(cedula)
@@ -56,26 +63,38 @@ class DashboardView(View):
         if error:
             messages.error(request, error)
             combo_activo = Combo.objects.filter(activo=True).order_by('nombre').first()
+            puede_retirar = combo_activo is not None
             return render(request, self.template_name, {
                 'cedula': cedula,
                 'persona_data': None,
                 'trabajador': None,
                 'ya_retiro': False,
+                'combo_retirado': None,
                 'combo_activo': combo_activo,
+                'puede_retirar': puede_retirar,
             })
 
-        ya_retiro = False
-        if trabajador:
-            ya_retiro = RegistroRetiro.objects.filter(trabajador=trabajador).exists()
-
         combo_activo = Combo.objects.filter(activo=True).order_by('nombre').first()
+
+        combo_retirado = None
+        if trabajador and combo_activo:
+            registro_existente = RegistroRetiro.objects.filter(
+                trabajador=trabajador,
+                combo=combo_activo
+            ).first()
+            if registro_existente:
+                combo_retirado = registro_existente.combo
+
+        puede_retirar = combo_activo is not None and combo_retirado is None
 
         return render(request, self.template_name, {
             'cedula': cedula,
             'persona_data': persona_data,
             'trabajador': trabajador,
-            'ya_retiro': ya_retiro,
+            'ya_retiro': False,
+            'combo_retirado': combo_retirado,
             'combo_activo': combo_activo,
+            'puede_retirar': puede_retirar,
         })
 
 
@@ -100,12 +119,6 @@ class MarcarRetiroView(View):
                 f'⚠️ {trabajador.nombre_completo} ya tiene registrado el retiro de "{combo.nombre}".'
             )
             return redirect('combos:dashboard')
-        
-        messages.success(
-            request,
-            f'✅ {trabajador.nombre_completo} - Combo "{combo.nombre}" retirarse exitosamente a las {registro.fecha_retiro:%H:%M}'
-        )
-        return redirect('combos:dashboard')
         
         messages.success(
             request,
@@ -197,16 +210,33 @@ class BuscarCedulaAPIView(View):
 
         persona_data = db_personal_client.buscar_por_cedula(cedula)
 
-        # 🔹 CORREGIDO: línea completa
         if persona_data:
-            ya_retiro = RegistroRetiro.objects.filter(
-                trabajador__cedula__iexact=cedula
-            ).exists()
+            combo_activo = Combo.objects.filter(activo=True).order_by('nombre').first()
+            
+            combo_retirado = None
+            puede_retirar = False
+            
+            if combo_activo:
+                try:
+                    trabajador = Trabajador.objects.get(cedula__iexact=cedula)
+                    registro_existente = RegistroRetiro.objects.filter(
+                        trabajador=trabajador,
+                        combo=combo_activo
+                    ).first()
+                    if registro_existente:
+                        combo_retirado = registro_existente.combo
+                    else:
+                        puede_retirar = True
+                except Trabajador.DoesNotExist:
+                    puede_retirar = combo_activo is not None
 
             return JsonResponse({
                 'success': True,
                 'data': persona_data,
-                'ya_retiro': ya_retiro,
+                'ya_retiro': False,
+                'combo_retirado': combo_retirado.nombre if combo_retirado else None,
+                'combo_activo': combo_activo.nombre if combo_activo else None,
+                'puede_retirar': puede_retirar,
             })
 
         return JsonResponse({
@@ -301,6 +331,65 @@ class ComboDeleteView(DeleteView):
         
         messages.success(request, f'🗑️ Combo "{combo.nombre}" eliminado exitosamente.')
         return super().delete(request, *args, **kwargs)
+
+
+class EstadisticasView(View):
+    """Vista de estadísticas con gráfica usando Plotly."""
+    template_name = 'combos/estadisticas.html'
+    
+    def get(self, request: HttpRequest) -> HttpResponse:
+        from django.db import connection
+        import plotly.express as px
+        import plotly.graph_objects as go
+        from plotly.offline import plot
+        
+        query_retiros = """
+            SELECT 
+                t.unidad_adscripcion AS departamento,
+                COUNT(r.id) AS total_retiros,
+                COUNT(DISTINCT t.cedula) AS trabajadores
+            FROM combos_registroretiro r
+            JOIN combos_trabajador t ON r.trabajador_id = t.id
+            WHERE t.unidad_adscripcion IS NOT NULL AND t.unidad_adscripcion != ''
+            GROUP BY t.unidad_adscripcion
+            ORDER BY total_retiros DESC
+            LIMIT 10
+        """
+        
+        with connection.cursor() as cursor:
+            cursor.execute(query_retiros)
+            retiros_data = cursor.fetchall()
+        
+        deptos_con_retiros = [
+            {'departamento': r[0], 'total_retiros': r[1], 'trabajadores': r[2]}
+            for r in retiros_data
+        ]
+        
+        fig = go.Figure()
+        fig.add_trace(go.Bar(
+            x=[d['departamento'] for d in deptos_con_retiros],
+            y=[d['total_retiros'] for d in deptos_con_retiros],
+            marker_color='#667eea',
+            text=[d['total_retiros'] for d in deptos_con_retiros],
+            textposition='outside'
+        ))
+        
+        fig.update_layout(
+            title=dict(text='Oficinas con Retiros', font=dict(size=18)),
+            xaxis_title='Oficina',
+            yaxis_title='Total Retiros',
+            plot_bgcolor='rgba(0,0,0,0)',
+            paper_bgcolor='white',
+            height=400,
+            margin=dict(l=50, r=50, t=60, b=80),
+            showlegend=False
+        )
+        
+        chart_html = plot(fig, output_type='div', include_plotlyjs=True, config={'displayModeBar': False, 'staticPlot': True})
+        
+        return render(request, self.template_name, {
+            'chart_html': chart_html,
+        })
 
 
 class ComboToggleView(View):

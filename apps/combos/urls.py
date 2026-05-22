@@ -11,6 +11,7 @@ urlpatterns = [
     path('retiro/<str:cedula>/<int:combo_id>/', views.MarcarRetiroView.as_view(), name='marcar_retiro'),
     path('reportes/', views.ReportesView.as_view(), name='reportes'),
     path('exportar/', views.ExportarExcelView.as_view(), name='exportar_excel'),
+    path('estadisticas/', views.EstadisticasView.as_view(), name='estadisticas'),
     path('api/buscar-cedula/', views.BuscarCedulaAPIView.as_view(), name='api_buscar_cedula'),
 
     path('combos/', views.ComboListView.as_view(), name='combo_list'),

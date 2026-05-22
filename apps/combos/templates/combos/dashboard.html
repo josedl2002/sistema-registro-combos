@@ -1,6 +1,6 @@
 {% extends 'combos/base.html' %}
 
-{% block title %}{% if combo_activo %}{{ combo_activo.nombre }} - {% endif %}Retiro de Combos - INFERRENOS{% endblock %}
+{% block title %}{% if combo_activo %}{{ combo_activo.nombre }} - {% endif %}Retiro de Combos{% endblock %}
 
 {% block content %}
 <!-- Search Section -->
@@ -38,11 +38,11 @@
         </h4>
 
         <!-- 4. ALERTA DE ESTADO (AL TOPE) -->
-        {% if ya_retiro %}
+        {% if combo_retirado and combo_retirado == combo_activo %}
             <div class="alert mb-5 d-flex align-items-center shadow-sm" style="background-color: #E6EEFA; border-left: 5px solid var(--primary-blue); color: var(--primary-blue); border-radius: 0 8px 8px 0;">
                 <i class="bi bi-shield-check fs-3 me-3"></i>
                 <div class="fw-bold text-uppercase" style="font-size: 0.95rem; letter-spacing: 0.5px;">
-                    EL TRABAJADOR YA RETIRÓ ESTE COMBO
+                    EL TRABAJADOR YA RETIRÓ ESTE COMBO ({{ combo_retirado.nombre }})
                 </div>
             </div>
         {% endif %}
@@ -109,8 +109,8 @@
             </div>
         </div>
 
-        <!-- Botón de Acción (Solo si NO ha retirado) -->
-        {% if not ya_retiro %}
+        <!-- Botón de Acción (Solo si puede retirar) -->
+        {% if puede_retirar %}
             <div class="text-center mt-5 pt-4 border-top">
                 {% if combo_activo %}
                     <form method="post" action="{% url 'combos:marcar_retiro' persona_data.cedula combo_activo.id %}">

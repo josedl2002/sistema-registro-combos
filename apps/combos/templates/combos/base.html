@@ -140,13 +140,12 @@
             border-bottom: none;
         }
 
-        .table-custom tr.selected {
-            background-color: var(--row-selected-bg) !important;
-            border-left: 4px solid var(--primary-blue);
+        .table-custom tr:hover {
+            background-color: #f3f4f6 !important;
         }
 
         .table-custom tr.selected td:first-child {
-            padding-left: 11px;
+            padding-left: 15px;
         }
 
         /* BADGES (SOFT STYLE) */
@@ -232,6 +231,9 @@
                     </a>
                     <a class="nav-link-custom {% if request.resolver_match.url_name == 'reportes' %}active{% endif %}" href="{% url 'combos:reportes' %}">
                         <i class="bi bi-file-earmark-text me-1"></i> REPORTES
+                    </a>
+                    <a class="nav-link-custom {% if request.resolver_match.url_name == 'estadisticas' %}active{% endif %}" href="{% url 'combos:estadisticas' %}">
+                        <i class="bi bi-bar-chart-fill me-1"></i> ESTADÍSTICAS
                     </a>
                     <a class="nav-link-custom {% if 'combo_' in request.resolver_match.url_name %}active{% endif %}" href="{% url 'combos:combo_list' %}">
                         <i class="bi bi-gear me-1"></i> GESTIONAR

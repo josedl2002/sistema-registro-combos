@@ -1,36 +1,77 @@
-# Sistema de Registro de Combos
+# Sistema de Retiro de Combos
 
-Sistema Django para gestionar el retiro de combos con búsqueda por cédula, marcado de retiro y exportación a Excel.
+Sistema Django para gestionar el retiro de combos con búsqueda por cédula, marcado de retiro, estadísticas con gráficos y exportación a Excel.
 
 ## Características
 
-- ✅ Búsqueda rápida por cédula
-- ✅ Visualización de datos de la persona
-- ✅ Botón para marcar retiro
-- ✅ Registro de fecha y hora
-- ✅ Panel de reportes con filtros
-- ✅ Exportación a Excel
-- ✅ Interfaz moderna y responsive
+- Búsqueda rápida por cédula
+- Visualización de datos del trabajador
+- Botón para marcar retiro
+- Registro de fecha y hora
+- Panel de reportes con filtros
+- Gráficos de estadísticas (Plotly)
+- Exportación a Excel
+- Interfaz moderna y responsive
+
+## Requisitos
+
+- Python 3.10+ (recomendado 3.12)
+- PostgreSQL 14+
 
 ## Instalación
 
+### 1. Clonar o copiar el proyecto
+
 ```bash
-# Crear entorno virtual
-python -m venv venv
+cd /home/usuario/Escritorio/Proyectos/combo-retiro-system
+```
+
+### 2. Crear entorno virtual
+
+```bash
+python3 -m venv venv
 source venv/bin/activate  # Linux/Mac
-# o: venv\Scripts\activate  # Windows
+# venv\Scripts\activate  # Windows
+```
 
-# Instalar dependencias
+### 3. Instalar dependencias
+
+```bash
 pip install -r requirements.txt
+```
 
-# Ejecutar migraciones
-python manage.py makemigrations
+### 4. Configurar base de datos
+
+Editar `config/settings/local.py` con las credenciales de PostgreSQL:
+
+```python
+DATABASES = {
+    'default': {
+        'ENGINE': 'django.db.backends.postgresql',
+        'NAME': 'combo_retiro_db',
+        'USER': 'postgres',
+        'PASSWORD': 'tu_password',
+        'HOST': 'localhost',
+        'PORT': '5432',
+    }
+}
+```
+
+### 5. Ejecutar migraciones
+
+```bash
 python manage.py migrate
+```
 
-# Crear superusuario (opcional)
+### 6. Crear superusuario (opcional)
+
+```bash
 python manage.py createsuperuser
+```
 
-# Ejecutar servidor
+### 7. Ejecutar servidor
+
+```bash
 python manage.py runserver
 ```
 
@@ -41,6 +82,17 @@ python manage.py runserver
 3. Crea nuevos registros con el formulario
 4. Marca retiros con el botón verde
 5. Ve a Reportes para ver estadísticas y exportar
+6. Accede a `/combos/estadisticas/` para ver gráficos
+
+## Rutas
+
+| URL | Descripción |
+|-----|-------------|
+| `/` | Dashboard principal |
+| `/reportes/` | Reportes y filtros |
+| `/combos/` | Lista de combos |
+| `/combos/estadisticas/` | Gráficos de estadísticas |
+| `/admin/` | Panel de administración |
 
 ## Estructura
 
@@ -50,8 +102,10 @@ combo-retiro-system/
 │   ├── models.py          # Modelos de datos
 │   ├── views.py           # Vistas
 │   ├── forms.py           # Formularios
-│   ├── services.py        # Lógica de negocio (Excel)
+│   ├── services.py        # Lógica de negocio
 │   └── templates/combos/  # Templates HTML
 ├── config/settings/       # Configuración Django
+├── dashboard_estadisticas.py  # Dashboard Streamlit (legacy)
+├── requirements.txt      # Dependencias
 └── manage.py
 ```
